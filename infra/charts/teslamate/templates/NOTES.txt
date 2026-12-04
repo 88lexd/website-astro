@@ -8,16 +8,23 @@ Required Secrets (create before pods can start):
 
 Endpoints:
 {{- if .Values.teslamate.httpRoute.enabled }}
-  - TeslaMate UI: http://{{ .Values.teslamate.httpRoute.host }}
+  - TeslaMate UI:     http://{{ .Values.teslamate.httpRoute.host }}
 {{- end }}
 {{- if and .Values.grafana.enabled .Values.grafana.httpRoute.enabled }}
-  - Grafana:      http://{{ .Values.grafana.httpRoute.host }}
+  - Grafana:          http://{{ .Values.grafana.httpRoute.host }}
+{{- end }}
+{{- if and .Values.bridge.enabled .Values.bridge.httpRoute.enabled }}
+  - Bridge Dashboard: http://{{ .Values.bridge.httpRoute.host }}
 {{- end }}
 {{- if .Values.bridge.enabled }}
 
 Verify the telemetry bridge & Tailscale sidecar:
   kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "teslamate.bridgeName" . }} -c tailscale
   kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "teslamate.bridgeName" . }} -c tesla-telemetry-bridge
+{{- if .Values.bridge.httpRoute.enabled }}
+  curl -s http://{{ .Values.bridge.httpRoute.host }}/status | jq
+{{- else }}
   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "teslamate.bridgeName" . }} 4460:{{ .Values.bridge.port }}
   curl -s http://localhost:4460/status | jq
+{{- end }}
 {{- end }}
