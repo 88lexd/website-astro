@@ -1,0 +1,19 @@
+{{- if and .Values.bridge.enabled .Values.bridge.persistence.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "teslamate.bridgeName" . }}-state
+  labels:
+    {{- include "teslamate.labels" . | nindent 4 }}
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "bridge") | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml .Values.bridge.persistence.accessModes | nindent 4 }}
+  {{- if .Values.bridge.persistence.storageClassName }}
+  storageClassName: {{ .Values.bridge.persistence.storageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.bridge.persistence.size | quote }}
+{{- end }}

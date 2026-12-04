@@ -1,0 +1,23 @@
+TeslaMate stack has been deployed into namespace "{{ .Release.Namespace }}"!
+
+Required Secrets (create before pods can start):
+  1. {{ .Values.secrets.existingSecret }} (keys: {{ .Values.secrets.encryptionKeyKey }}, {{ .Values.secrets.databasePasswordKey }}, optional {{ .Values.secrets.grafanaAdminPasswordKey }})
+{{- if .Values.bridge.enabled }}
+  2. {{ .Values.tailscale.authSecretName }} (key: {{ .Values.tailscale.authSecretKey }})
+{{- end }}
+
+Endpoints:
+{{- if .Values.teslamate.httpRoute.enabled }}
+  - TeslaMate UI: http://{{ .Values.teslamate.httpRoute.host }}
+{{- end }}
+{{- if and .Values.grafana.enabled .Values.grafana.httpRoute.enabled }}
+  - Grafana:      http://{{ .Values.grafana.httpRoute.host }}
+{{- end }}
+{{- if .Values.bridge.enabled }}
+
+Verify the telemetry bridge & Tailscale sidecar:
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "teslamate.bridgeName" . }} -c tailscale
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "teslamate.bridgeName" . }} -c tesla-telemetry-bridge
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "teslamate.bridgeName" . }} 4460:{{ .Values.bridge.port }}
+  curl -s http://localhost:4460/status | jq
+{{- end }}

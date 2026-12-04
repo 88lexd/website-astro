@@ -1,0 +1,138 @@
+{{- if .Values.bridge.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "teslamate.bridgeName" . }}
+  labels:
+    {{- include "teslamate.labels" . | nindent 4 }}
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "bridge") | nindent 4 }}
+spec:
+  replicas: 1
+  # Use Recreate so only a single pod owns the Tailscale node identity / state secret at a time.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "teslamate.selectorLabels" (dict "context" . "component" "bridge") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "teslamate.labels" . | nindent 8 }}
+        {{- include "teslamate.selectorLabels" (dict "context" . "component" "bridge") | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "teslamate.bridgeName" . }}
+      {{- if .Values.bridge.persistence.enabled }}
+      initContainers:
+        - name: fix-state-dir-perms
+          image: busybox:1.36
+          command: ["sh", "-c", "chown -R 65532:65532 /data"]
+          volumeMounts:
+            - name: bridge-state
+              mountPath: /data
+      {{- end }}
+      containers:
+        - name: tesla-telemetry-bridge
+          image: "{{ .Values.bridge.image.repository }}:{{ .Values.bridge.image.tag }}"
+          imagePullPolicy: {{ .Values.bridge.image.pullPolicy }}
+          ports:
+            - name: http-ws
+              containerPort: {{ .Values.bridge.port }}
+              protocol: TCP
+          env:
+            - name: ZMQ_ENDPOINT
+              value: {{ .Values.bridge.zmqEndpoint | quote }}
+            - name: ZMQ_TOPIC
+              value: {{ .Values.bridge.zmqTopic | quote }}
+            - name: LISTEN_ADDR
+              value: ":{{ .Values.bridge.port }}"
+            - name: LOG_LEVEL
+              value: {{ .Values.bridge.logLevel | quote }}
+            - name: MIN_EMIT_INTERVAL
+              value: {{ .Values.bridge.minEmitInterval | quote }}
+            - name: INVERT_PACK_CURRENT
+              value: {{ .Values.bridge.invertPackCurrent | quote }}
+            - name: SLEEP_GRACE_PERIOD
+              value: {{ .Values.bridge.sleepGracePeriod | quote }}
+            {{- if .Values.bridge.persistence.enabled }}
+            - name: STATE_FILE
+              value: /data/state.json
+            {{- end }}
+          {{- if .Values.bridge.persistence.enabled }}
+          volumeMounts:
+            - name: bridge-state
+              mountPath: /data
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http-ws
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http-ws
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          {{- with .Values.bridge.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+
+        - name: tailscale
+          image: "{{ .Values.tailscale.image.repository }}:{{ .Values.tailscale.image.tag }}"
+          imagePullPolicy: {{ .Values.tailscale.image.pullPolicy }}
+          env:
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.tailscale.authSecretName | quote }}
+                  key: {{ .Values.tailscale.authSecretKey | quote }}
+            - name: TS_KUBE_SECRET
+              value: {{ .Values.tailscale.stateSecretName | quote }}
+            - name: TS_USERSPACE
+              value: {{ .Values.tailscale.userspace | quote }}
+            - name: TS_ACCEPT_DNS
+              value: {{ .Values.tailscale.acceptDns | quote }}
+            - name: TS_HOSTNAME
+              value: {{ .Values.tailscale.hostname | quote }}
+            {{- if .Values.tailscale.extraArgs }}
+            - name: TS_EXTRA_ARGS
+              value: {{ .Values.tailscale.extraArgs | quote }}
+            {{- end }}
+          {{- if not .Values.tailscale.userspace }}
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          volumeMounts:
+            - name: dev-net-tun
+              mountPath: /dev/net/tun
+          {{- end }}
+          {{- with .Values.tailscale.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- if or (not .Values.tailscale.userspace) .Values.bridge.persistence.enabled }}
+      volumes:
+        {{- if not .Values.tailscale.userspace }}
+        - name: dev-net-tun
+          hostPath:
+            path: /dev/net/tun
+            type: CharDevice
+        {{- end }}
+        {{- if .Values.bridge.persistence.enabled }}
+        - name: bridge-state
+          persistentVolumeClaim:
+            claimName: {{ include "teslamate.bridgeName" . }}-state
+        {{- end }}
+      {{- end }}
+{{- end }}

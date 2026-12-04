@@ -1,0 +1,162 @@
+# Default values for teslamate Helm chart.
+
+# Shared Kubernetes Secret containing TeslaMate & PostgreSQL credentials.
+# Must be created manually before deploying (never commit secrets to Git).
+# See README.md for the exact kubectl command.
+secrets:
+  existingSecret: teslamate-secrets
+  encryptionKeyKey: ENCRYPTION_KEY
+  databasePasswordKey: DATABASE_PASS
+  grafanaAdminPasswordKey: GF_SECURITY_ADMIN_PASSWORD
+
+# Gateway API parent Gateway reference (matches kgateway-proxy in kgateway-system)
+gateway:
+  parentRefsName: kgateway-proxy
+  parentRefsNamespace: kgateway-system
+
+# Timezone applied to TeslaMate and Grafana
+timezone: Australia/Sydney
+
+# -----------------------------------------------------------------------------
+# Custom Go Telemetry Bridge (ZMQ -> Local Tesla REST/Auth API + WebSocket Streaming)
+# -----------------------------------------------------------------------------
+bridge:
+  enabled: true
+  # When true, points TeslaMate TESLA_API_HOST & TESLA_AUTH_HOST at the local bridge
+  # so 100% of data comes from Fleet Telemetry (zero Owner API / zero Fleet API polling)
+  mockApi: true
+  image:
+    repository: 88lexd/tesla-telemetry-bridge
+    tag: v0.2.2
+    pullPolicy: IfNotPresent
+  port: 4460
+  # Upstream teslamotors/fleet-telemetry ZMQ PUB endpoint reachable over Tailscale MagicDNS (shortname)
+  zmqEndpoint: tcp://digi-ocean:5555
+  zmqTopic: ""
+  logLevel: info
+  minEmitInterval: "0s"
+  invertPackCurrent: false
+  # Grace period after a vehicle DISCONNECTED event before reporting state="asleep"
+  sleepGracePeriod: "90s"
+  # Persist latest per-VIN snapshot to disk so restarts preserve state while the car is asleep
+  persistence:
+    enabled: true
+    storageClassName: ""
+    size: 100Mi
+    accessModes:
+      - ReadWriteOnce
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+# -----------------------------------------------------------------------------
+# Tailscale Sidecar (runs alongside the Go telemetry bridge in the same Pod)
+# Provides direct tailnet + MagicDNS access to the fleet-telemetry host
+# -----------------------------------------------------------------------------
+tailscale:
+  image:
+    repository: tailscale/tailscale
+    tag: stable
+    pullPolicy: IfNotPresent
+  # Pre-existing Kubernetes Secret holding your Tailscale auth key (key: TS_AUTHKEY)
+  authSecretName: tailscale-auth
+  authSecretKey: TS_AUTHKEY
+  # Secret automatically managed by containerboot (via RBAC) to persist node state across restarts
+  stateSecretName: tailscale-state
+  # Hostname shown in the Tailscale Admin Console
+  hostname: k8s-tesla-telemetry-bridge
+  # false = kernel TUN mode (/dev/net/tun + NET_ADMIN) for direct pod-level tailnet access
+  userspace: false
+  # true = use Tailscale MagicDNS so the shortname (digi-ocean) resolves automatically
+  acceptDns: true
+  # Optional extra flags passed to `tailscale up` (e.g. "--advertise-tags=tag:k8s")
+  extraArgs: ""
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+# -----------------------------------------------------------------------------
+# TeslaMate Application
+# -----------------------------------------------------------------------------
+teslamate:
+  image:
+    repository: teslamate/teslamate
+    tag: latest
+    pullPolicy: IfNotPresent
+  port: 4000
+  # Disabled by default since Mosquitto is not deployed in this chart
+  disableMqtt: true
+  # Set to true when using the Go telemetry bridge (sends VIN as WS tag)
+  useStreamingVin: true
+  # Optional extra environment variables (e.g. TESLA_API_HOST, TESLA_AUTH_HOST, etc.)
+  extraEnv: {}
+  httpRoute:
+    enabled: true
+    host: teslamate.home
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+
+# -----------------------------------------------------------------------------
+# PostgreSQL Database (StatefulSet with PVC)
+# -----------------------------------------------------------------------------
+postgres:
+  image:
+    repository: postgres
+    tag: "17"
+    pullPolicy: IfNotPresent
+  port: 5432
+  database: teslamate
+  username: teslamate
+  persistence:
+    # Empty uses the cluster's default StorageClass (nfs-client)
+    storageClassName: ""
+    size: 10Gi
+    accessModes:
+      - ReadWriteOnce
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+# -----------------------------------------------------------------------------
+# TeslaMate Grafana (pre-built TeslaMate dashboards)
+# -----------------------------------------------------------------------------
+grafana:
+  enabled: true
+  image:
+    repository: teslamate/grafana
+    tag: latest
+    pullPolicy: IfNotPresent
+  port: 3000
+  persistence:
+    # Empty uses the cluster's default StorageClass (nfs-client)
+    storageClassName: ""
+    size: 2Gi
+    accessModes:
+      - ReadWriteOnce
+  httpRoute:
+    enabled: true
+    host: teslamate-grafana.home
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

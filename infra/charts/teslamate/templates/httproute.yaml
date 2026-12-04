@@ -1,0 +1,40 @@
+{{- if .Values.teslamate.httpRoute.enabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "teslamate.fullname" . }}-httproute
+  labels:
+    {{- include "teslamate.labels" . | nindent 4 }}
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "teslamate") | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Values.gateway.parentRefsName }}
+      namespace: {{ .Values.gateway.parentRefsNamespace }}
+  hostnames:
+    - {{ .Values.teslamate.httpRoute.host | quote }}
+  rules:
+    - backendRefs:
+        - name: {{ include "teslamate.fullname" . }}
+          port: {{ .Values.teslamate.port }}
+{{- end }}
+{{- if and .Values.grafana.enabled .Values.grafana.httpRoute.enabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "teslamate.grafanaName" . }}-httproute
+  labels:
+    {{- include "teslamate.labels" . | nindent 4 }}
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "grafana") | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Values.gateway.parentRefsName }}
+      namespace: {{ .Values.gateway.parentRefsNamespace }}
+  hostnames:
+    - {{ .Values.grafana.httpRoute.host | quote }}
+  rules:
+    - backendRefs:
+        - name: {{ include "teslamate.grafanaName" . }}
+          port: {{ .Values.grafana.port }}
+{{- end }}

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: teslamate
+description: Self-hosted TeslaMate stack (TeslaMate, PostgreSQL, Grafana) with a custom Go Fleet Telemetry ZMQ bridge and Tailscale sidecar
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+home: https://lexdsolutions.com
+maintainers:
+  - name: Alex Dinh
+    email: alex.dinh@lexdsolutions.com
