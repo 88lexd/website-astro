@@ -13,14 +13,15 @@ DigitalOcean Droplet (Tailscale MagicDNS shortname: digi-ocean)
 Kubernetes Namespace: teslamate
   ├── Deployment: teslamate-bridge
   │     ├── sidecar: tailscale/tailscale:stable  (NET_ADMIN + /dev/net/tun + TS_KUBE_SECRET)
-  │     └── app:     88lexd/tesla-telemetry-bridge:v0.2.2  (ZMQ SUB -> Local Tesla REST/Auth API + WS :4460)
+  │     └── app:     88lexd/tesla-telemetry-bridge:v0.3.0  (ZMQ SUB -> Local Tesla REST/Auth API + WS :4460)
   │                       ▲
   │                       │ http:// & ws://teslamate-bridge:4460 (TESLA_API_HOST, TESLA_AUTH_HOST, TESLA_WSS_HOST)
   ├── Deployment: teslamate (UI :4000) ──────────► StatefulSet: teslamate-postgres (PostgreSQL 17, PVC)
   ├── Deployment: teslamate-grafana (UI :3000) ──► StatefulSet: teslamate-postgres (PVC for Grafana state)
   └── Gateway API HTTPRoutes (kgateway-proxy in kgateway-system)
         ├── http://teslamate.home         -> teslamate:4000
-        └── http://teslamate-grafana.home -> teslamate-grafana:3000
+        ├── http://teslamate-grafana.home -> teslamate-grafana:3000
+        └── http://teslamate-bridge.home  -> teslamate-bridge:4460 (status dashboard & read-only diagnostics)
 ```
 
 ## Prerequisites
@@ -29,7 +30,7 @@ Kubernetes Namespace: teslamate
 
 Before deploying, build and push the `88lexd/tesla-telemetry-bridge` container image from your `tesla-telemetry-bridge` Go repository.
 
-Ensure `bridge.image.tag` in `values.yaml` matches the tag you pushed (default: `v0.2.2`).
+Ensure `bridge.image.tag` in `values.yaml` matches the tag you pushed (default: `v0.3.0`).
 
 ### 2. Generate a Tailscale Auth Key
 
@@ -124,10 +125,11 @@ helm upgrade teslamate . \
 
 ## DNS Setup
 
-Create local DNS records (Pi-hole / router / `/etc/hosts`) pointing both hostnames to your `kgateway-proxy` LoadBalancer IP:
+Create local DNS records (Pi-hole / router / `/etc/hosts`) pointing the hostnames to your `kgateway-proxy` LoadBalancer IP:
 
 - `teslamate.home` → `<kgateway-proxy-lb-ip>`
 - `teslamate-grafana.home` → `<kgateway-proxy-lb-ip>`
+- `teslamate-bridge.home` → `<kgateway-proxy-lb-ip>`
 
 ## Verification & Troubleshooting
 
@@ -150,14 +152,18 @@ kubectl -n teslamate exec deploy/teslamate-bridge -c tailscale -- tailscale ping
 
 ### 3. Verify the Go Telemetry Bridge
 
+Open the built-in status dashboard directly in your browser at **`http://teslamate-bridge.home`** (auto-refreshes every 5s and displays ZMQ status, bridge metrics, live/cached vehicle telemetry even while asleep, and quick links to `/status`, `/debug/state`, `/metrics`, `/readyz`, `/healthz`, and `/api/1/products`).
+
+Or check from the CLI without port-forwarding:
+
 ```bash
 # Check bridge logs
 kubectl -n teslamate logs deploy/teslamate-bridge -c tesla-telemetry-bridge
 
-# Inspect live bridge diagnostics (/status) and readiness (/readyz)
-kubectl -n teslamate port-forward svc/teslamate-bridge 4460:4460 &
-curl -s http://localhost:4460/readyz
-curl -s http://localhost:4460/status | jq
+# Inspect live bridge diagnostics (/status), readiness (/readyz), or Prometheus metrics (/metrics)
+curl -s http://teslamate-bridge.home/readyz
+curl -s http://teslamate-bridge.home/status | jq
+curl -s http://teslamate-bridge.home/metrics
 ```
 
 You should see `"zmq_connected": true` and your vehicle VIN appearing under `stats.vehicles` once `fleet-telemetry` emits data.
@@ -188,7 +194,8 @@ kubectl -n teslamate logs deploy/teslamate-grafana
 | `bridge.enabled` | `true` | Deploy Go telemetry bridge + Tailscale sidecar and set `TESLA_WSS_HOST` on TeslaMate |
 | `bridge.mockApi` | `true` | Point TeslaMate `TESLA_API_HOST` & `TESLA_AUTH_HOST` at the local bridge (zero Owner API) |
 | `bridge.image.repository` | `88lexd/tesla-telemetry-bridge` | Bridge Docker image repository |
-| `bridge.image.tag` | `v0.2.2` | Bridge Docker image tag |
+| `bridge.image.tag` | `v0.3.0` | Bridge Docker image tag |
+| `bridge.httpRoute.host` | `teslamate-bridge.home` | Hostname for bridge status dashboard & read-only diagnostics `HTTPRoute` |
 | `bridge.zmqEndpoint` | `tcp://digi-ocean:5555` | Upstream DigitalOcean `fleet-telemetry` ZMQ endpoint (MagicDNS shortname) |
 | `bridge.sleepGracePeriod` | `90s` | Delay after `DISCONNECTED` before marking vehicle `asleep` |
 | `bridge.persistence.size` | `100Mi` | PVC storing `/data/state.json` across bridge pod restarts |

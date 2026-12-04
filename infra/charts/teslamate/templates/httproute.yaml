@@ -38,3 +38,50 @@ spec:
         - name: {{ include "teslamate.grafanaName" . }}
           port: {{ .Values.grafana.port }}
 {{- end }}
+{{- if and .Values.bridge.enabled .Values.bridge.httpRoute.enabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "teslamate.bridgeName" . }}-httproute
+  labels:
+    {{- include "teslamate.labels" . | nindent 4 }}
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "bridge") | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Values.gateway.parentRefsName }}
+      namespace: {{ .Values.gateway.parentRefsNamespace }}
+  hostnames:
+    - {{ .Values.bridge.httpRoute.host | quote }}
+  rules:
+    # Expose only the built-in HTML status dashboard and read-only diagnostic endpoints.
+    # /token, /oauth2/v3/token, and /streaming/ remain cluster-internal.
+    - matches:
+        - path:
+            type: Exact
+            value: /
+        - path:
+            type: Exact
+            value: /status
+        - path:
+            type: Exact
+            value: /debug/state
+        - path:
+            type: Exact
+            value: /metrics
+        - path:
+            type: Exact
+            value: /healthz
+        - path:
+            type: Exact
+            value: /readyz
+        - path:
+            type: Exact
+            value: /api/1/products
+        - path:
+            type: PathPrefix
+            value: /api/1/vehicles
+      backendRefs:
+        - name: {{ include "teslamate.bridgeName" . }}
+          port: {{ .Values.bridge.port }}
+{{- end }}

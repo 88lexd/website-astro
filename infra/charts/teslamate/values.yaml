@@ -27,9 +27,13 @@ bridge:
   mockApi: true
   image:
     repository: 88lexd/tesla-telemetry-bridge
-    tag: v0.2.2
+    tag: v0.3.0
     pullPolicy: IfNotPresent
   port: 4460
+  # Expose the built-in status dashboard & read-only diagnostic endpoints on your LAN via Gateway API
+  httpRoute:
+    enabled: true
+    host: teslamate-bridge.home
   # Upstream teslamotors/fleet-telemetry ZMQ PUB endpoint reachable over Tailscale MagicDNS (shortname)
   zmqEndpoint: tcp://digi-ocean:5555
   zmqTopic: ""
