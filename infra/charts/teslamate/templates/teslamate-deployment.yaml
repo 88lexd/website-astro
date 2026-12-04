@@ -1,0 +1,102 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "teslamate.fullname" . }}
+  labels:
+    {{- include "teslamate.labels" . | nindent 4 }}
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "teslamate") | nindent 4 }}
+spec:
+  replicas: 1
+  # Ensure only one TeslaMate instance logs against the database at a time.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "teslamate.selectorLabels" (dict "context" . "component" "teslamate") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "teslamate.labels" . | nindent 8 }}
+        {{- include "teslamate.selectorLabels" (dict "context" . "component" "teslamate") | nindent 8 }}
+    spec:
+      containers:
+        - name: teslamate
+          image: "{{ .Values.teslamate.image.repository }}:{{ .Values.teslamate.image.tag }}"
+          imagePullPolicy: {{ .Values.teslamate.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.teslamate.port }}
+              protocol: TCP
+          env:
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | quote }}
+                  key: {{ .Values.secrets.encryptionKeyKey | quote }}
+            - name: DATABASE_USER
+              value: {{ .Values.postgres.username | quote }}
+            - name: DATABASE_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | quote }}
+                  key: {{ .Values.secrets.databasePasswordKey | quote }}
+            - name: DATABASE_NAME
+              value: {{ .Values.postgres.database | quote }}
+            - name: DATABASE_HOST
+              value: {{ include "teslamate.postgresName" . | quote }}
+            - name: DATABASE_PORT
+              value: {{ .Values.postgres.port | quote }}
+            - name: TZ
+              value: {{ .Values.timezone | quote }}
+            - name: VIRTUAL_HOST
+              value: {{ .Values.teslamate.httpRoute.host | quote }}
+            - name: DISABLE_MQTT
+              value: {{ .Values.teslamate.disableMqtt | quote }}
+            {{- if .Values.bridge.enabled }}
+            - name: TESLA_WSS_HOST
+              value: "ws://{{ include "teslamate.bridgeName" . }}:{{ .Values.bridge.port }}"
+            - name: TESLA_WSS_USE_VIN
+              value: {{ .Values.teslamate.useStreamingVin | quote }}
+            {{- if .Values.bridge.mockApi }}
+            - name: TESLA_API_HOST
+              value: "http://{{ include "teslamate.bridgeName" . }}:{{ .Values.bridge.port }}"
+            - name: TESLA_AUTH_HOST
+              value: "http://{{ include "teslamate.bridgeName" . }}:{{ .Values.bridge.port }}"
+            - name: TESLA_AUTH_PATH
+              value: "/oauth2/v3"
+            {{- end }}
+            {{- end }}
+            {{- range $key, $val := .Values.teslamate.extraEnv }}
+            - name: {{ $key }}
+              value: {{ $val | quote }}
+            {{- end }}
+          # Allow plenty of time on first boot for PostgreSQL readiness and Ecto migrations
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: import
+              mountPath: /opt/app/import
+          {{- with .Values.teslamate.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: import
+          emptyDir: {}

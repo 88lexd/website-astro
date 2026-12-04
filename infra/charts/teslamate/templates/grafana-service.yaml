@@ -1,0 +1,19 @@
+{{- if .Values.grafana.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "teslamate.grafanaName" . }}
+  labels:
+    {{- include "teslamate.labels" . | nindent 4 }}
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "grafana") | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      protocol: TCP
+      port: {{ .Values.grafana.port }}
+      targetPort: http
+  selector:
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "grafana") | nindent 4 }}
+{{- end }}

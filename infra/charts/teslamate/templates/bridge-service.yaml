@@ -1,0 +1,19 @@
+{{- if .Values.bridge.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "teslamate.bridgeName" . }}
+  labels:
+    {{- include "teslamate.labels" . | nindent 4 }}
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "bridge") | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http-ws
+      protocol: TCP
+      port: {{ .Values.bridge.port }}
+      targetPort: http-ws
+  selector:
+    {{- include "teslamate.selectorLabels" (dict "context" . "component" "bridge") | nindent 4 }}
+{{- end }}

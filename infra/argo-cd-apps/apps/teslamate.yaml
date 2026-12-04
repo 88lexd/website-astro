@@ -1,0 +1,21 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: teslamate
+  namespace: argocd
+  # Intentionally omit cascading deletion finalizer so PostgreSQL / Grafana PVCs
+  # are retained if this Argo CD Application is ever recreated.
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/88lexd/website-astro
+    targetRevision: main
+    path: infra/charts/teslamate
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: teslamate
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
