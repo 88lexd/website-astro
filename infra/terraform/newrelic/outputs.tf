@@ -1,10 +1,11 @@
-output "dashboard_url" {
-  description = "The URL for viewing the dashboard"
-  value       = newrelic_one_dashboard_json.dashboard.permalink
+output "alert_policy_id" {
+  description = "The ID of the Kubernetes resource alert policy"
+  value       = newrelic_alert_policy.k8s_resources.id
 }
 
-output "dashboard_guid" {
-  description = "The unique entity identifier of the dashboard in New Relic"
-  value       = newrelic_one_dashboard_json.dashboard.guid
+output "alert_workflow_id" {
+  description = "The ID of the email notification workflow for Kubernetes alerts"
+  value       = newrelic_workflow.k8s_alerts.id
 }
+
 
