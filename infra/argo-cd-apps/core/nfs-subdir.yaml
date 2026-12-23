@@ -28,6 +28,12 @@ spec:
             name: nfs-client
             create: true
             defaultClass: true # Personal cluster.. all PVs should fall under here by default
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: nfs-subdir

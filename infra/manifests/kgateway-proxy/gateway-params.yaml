@@ -10,6 +10,12 @@ spec:
     envoyContainer:
       bootstrap:
         logLevel: debug
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
     service:
       type: LoadBalancer # This is the default, specifying here anyway for reference only
       extraLabels:

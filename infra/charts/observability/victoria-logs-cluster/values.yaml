@@ -7,6 +7,12 @@ vlstorage:
   # Home lab only requires a single replica pod running.
   replicaCount: 1
   retentionPeriod: 30d
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
   persistentVolume:
     enabled: true
     # This is my default StorageClass, defining it anyway
@@ -20,7 +26,7 @@ vlinsert:
   resources:
     requests:
       cpu: "100m" # Only need CPU for HPA to work..
-      memory: "10Mi"
+      memory: "32Mi"
     limits:
       cpu: "1"
       memory: "500Mi"
@@ -38,6 +44,12 @@ vlinsert:
 
 vlselect:
   replicaCount: 1 # Home lab only requires a single replica pod running.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
   ingress:
     enabled: true
     ingressClassName: nginx
