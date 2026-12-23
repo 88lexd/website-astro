@@ -51,3 +51,16 @@ variable "pod_memory_critical_bytes" {
   type        = number
   default     = 838860800
 }
+
+variable "apiserver_memory_warning_bytes" {
+  description = "kube-apiserver pod memory usage (bytes) warning threshold (default: 1.5 GiB)"
+  type        = number
+  default     = 1610612736
+}
+
+variable "apiserver_memory_critical_bytes" {
+  description = "kube-apiserver pod memory usage (bytes) critical threshold (default: 2.0 GiB)"
+  type        = number
+  default     = 2147483648
+}
+
