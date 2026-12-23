@@ -124,7 +124,7 @@ resource "newrelic_nrql_alert_condition" "pod_memory_high" {
   slide_by                     = 30
 
   nrql {
-    query = "SELECT max(`k8s.pod.memory.usage`) FROM Metric WHERE `k8s.pod.memory.usage` IS NOT NULL FACET `k8s.node.name`, `k8s.pod.name`"
+    query = "SELECT max(`k8s.pod.memory.usage`) FROM Metric WHERE `k8s.pod.memory.usage` IS NOT NULL AND `k8s.pod.name` NOT LIKE 'kube-apiserver%' FACET `k8s.node.name`, `k8s.pod.name`"
   }
 
   warning {
@@ -137,6 +137,38 @@ resource "newrelic_nrql_alert_condition" "pod_memory_high" {
   critical {
     operator              = "above"
     threshold             = var.pod_memory_critical_bytes
+    threshold_duration    = 300
+    threshold_occurrences = "ALL"
+  }
+}
+
+resource "newrelic_nrql_alert_condition" "apiserver_memory_high" {
+  policy_id                    = newrelic_alert_policy.k8s_resources.id
+  type                         = "static"
+  name                         = "K8s API Server High Memory Usage"
+  description                  = "Alert when kube-apiserver sustains unusually high memory usage (k8s.pod.memory.usage)."
+  enabled                      = true
+  violation_time_limit_seconds = 86400
+  fill_option                  = "none"
+  aggregation_window           = 60
+  aggregation_method           = "event_flow"
+  aggregation_delay            = 120
+  slide_by                     = 30
+
+  nrql {
+    query = "SELECT max(`k8s.pod.memory.usage`) FROM Metric WHERE `k8s.pod.memory.usage` IS NOT NULL AND `k8s.pod.name` LIKE 'kube-apiserver%' FACET `k8s.pod.name`"
+  }
+
+  warning {
+    operator              = "above"
+    threshold             = var.apiserver_memory_warning_bytes
+    threshold_duration    = 300
+    threshold_occurrences = "ALL"
+  }
+
+  critical {
+    operator              = "above"
+    threshold             = var.apiserver_memory_critical_bytes
     threshold_duration    = 300
     threshold_occurrences = "ALL"
   }
