@@ -16,3 +16,9 @@ controller:
     default: true
   admissionWebhooks:
     enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      memory: 256Mi

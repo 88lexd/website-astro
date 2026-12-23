@@ -3,3 +3,9 @@
 controller:
   image:
     pullPolicy: Always
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi

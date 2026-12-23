@@ -13,5 +13,38 @@ metallb:
   # These are already the default, specifying it here anyway just to demo the configuration
   controller:
     logLevel: info # Must be one of: `all`, `debug`, `info`, `warn`, `error` or `none`
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
   speaker:
     logLevel: info # Must be one of: `all`, `debug`, `info`, `warn`, `error` or `none`
+    resources:
+      requests:
+        cpu: 25m
+        memory: 48Mi
+      limits:
+        memory: 192Mi
+    frr:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 48Mi
+        limits:
+          memory: 192Mi
+    reloader:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+        limits:
+          memory: 64Mi
+    frrMetrics:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+        limits:
+          memory: 64Mi
