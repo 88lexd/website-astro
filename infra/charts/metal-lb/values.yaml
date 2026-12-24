@@ -27,24 +27,8 @@ metallb:
         memory: 48Mi
       limits:
         memory: 192Mi
+    # Cluster only uses L2Advertisement (no BGP peers). Disabling FRR drops
+    # unused frr/reloader/frr-metrics containers, avoids FRR 9.1.0 zebra
+    # startup SIGSEGV crashes, and saves ~80-100 MiB RAM per node.
     frr:
-      resources:
-        requests:
-          cpu: 10m
-          memory: 48Mi
-        limits:
-          memory: 192Mi
-    reloader:
-      resources:
-        requests:
-          cpu: 5m
-          memory: 16Mi
-        limits:
-          memory: 64Mi
-    frrMetrics:
-      resources:
-        requests:
-          cpu: 5m
-          memory: 16Mi
-        limits:
-          memory: 64Mi
+      enabled: false

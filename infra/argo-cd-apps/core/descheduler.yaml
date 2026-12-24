@@ -28,7 +28,7 @@ spec:
               cpu: 500m
               memory: 256Mi
           deschedulerPolicy:
-            maxNoOfPodsToEvictPerNode: 5
+            maxNoOfPodsToEvictPerNode: 10
             profiles:
               - name: default
                 pluginConfig:
