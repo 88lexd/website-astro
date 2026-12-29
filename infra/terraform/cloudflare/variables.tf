@@ -27,5 +27,11 @@ EOF
       path     = string
       service  = string
     })
+    extra_routes = optional(list(object({
+      dns_record_name = string
+      hostname        = string
+      path            = string
+      service         = string
+    })), [])
   }))
 }

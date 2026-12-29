@@ -22,6 +22,14 @@ tunnels = [
       path     = "/"
       service  = "http://192.168.0.45"
     }
+    extra_routes = [
+      {
+        dns_record_name = "contacts-mcp"
+        hostname        = "contacts-mcp.lexdsolutions.com"
+        path            = "/"
+        service         = "http://192.168.0.47"
+      }
+    ]
   },
   {
     tunnel_name     = "henry-todo-app"
