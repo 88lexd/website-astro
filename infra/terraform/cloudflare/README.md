@@ -124,8 +124,10 @@ No modules.
 | Name | Type |
 |------|------|
 | [cloudflare_notification_policy.tunnel_health](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/notification_policy) | resource |
+| [cloudflare_record.extra_record](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/record) | resource |
 | [cloudflare_record.record](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/record) | resource |
 | [cloudflare_ruleset.cache](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/ruleset) | resource |
+| [cloudflare_ruleset.rate_limit](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/ruleset) | resource |
 | [cloudflare_ruleset.waf](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/ruleset) | resource |
 | [cloudflare_ruleset.www](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/ruleset) | resource |
 | [cloudflare_tiered_cache.tier](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/tiered_cache) | resource |
@@ -141,7 +143,7 @@ No modules.
 |------|-------------|------|---------|:--------:|
 | <a name="input_account_id"></a> [account\_id](#input\_account\_id) | The account id for Cloudflare | `string` | n/a | yes |
 | <a name="input_email"></a> [email](#input\_email) | The email to send notifications | `string` | n/a | yes |
-| <a name="input_tunnels"></a> [tunnels](#input\_tunnels) | A list of tunnel to be created.<br/>Changing tunnel\_name will DESTROY and re-create resources | <pre>list(object({<br/>    tunnel_name     = string # DO NOT CHANGE; Otherwise TF will destroy and recreate!<br/>    zone_id         = string<br/>    dns_record_name = string<br/>    ingress_rule = object({<br/>      hostname = string<br/>      path     = string<br/>      service  = string<br/>    })<br/>  }))</pre> | n/a | yes |
+| <a name="input_tunnels"></a> [tunnels](#input\_tunnels) | A list of tunnel to be created.<br/>Changing tunnel\_name will DESTROY and re-create resources | <pre>list(object({<br/>    tunnel_name     = string # DO NOT CHANGE; Otherwise TF will destroy and recreate!<br/>    zone_id         = string<br/>    dns_record_name = string<br/>    ingress_rule = object({<br/>      hostname = string<br/>      path     = string<br/>      service  = string<br/>    })<br/>    extra_routes = optional(list(object({<br/>      dns_record_name = string<br/>      hostname        = string<br/>      path            = string<br/>      service         = string<br/>    })), [])<br/>  }))</pre> | n/a | yes |
 | <a name="input_zone_id"></a> [zone\_id](#input\_zone\_id) | The DNS zone id for Cloudflare | `string` | n/a | yes |
 
 ## Outputs
