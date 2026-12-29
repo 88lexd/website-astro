@@ -87,7 +87,7 @@ resource "cloudflare_ruleset" "waf" {
 
   rules {
     description = "None Bot Challenge"
-    expression  = "(not cf.client.bot) "
+    expression  = "(not cf.client.bot and http.host ne \"contacts-mcp.lexdsolutions.com\")"
     action      = "managed_challenge"
     enabled     = true
   }
@@ -98,4 +98,27 @@ resource "cloudflare_ruleset" "waf" {
   #   action      = "challenge"
   #   enabled     = true
   # }
+}
+
+resource "cloudflare_ruleset" "rate_limit" {
+  zone_id     = cloudflare_zone.lexdsolutions.id
+  name        = "rate-limit-rules"
+  description = "Rate limiting rules"
+  kind        = "zone"
+  phase       = "http_ratelimit"
+
+  # Free plan allows 1 rate limiting rule per zone (10s period, 10s mitigation timeout, IP-based)
+  rules {
+    description = "Rate limit contacts-mcp"
+    expression  = "(http.host eq \"contacts-mcp.lexdsolutions.com\")"
+    action      = "block"
+    enabled     = true
+
+    ratelimit {
+      characteristics     = ["cf.colo.id", "ip.src"]
+      period              = 10
+      requests_per_period = 20
+      mitigation_timeout  = 10
+    }
+  }
 }
