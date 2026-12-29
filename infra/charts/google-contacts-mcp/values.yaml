@@ -1,0 +1,47 @@
+name: contacts-mcp
+
+image:
+  repository: 88lexd/google-contacts-mcp
+  tag: 0.1.0
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+env:
+  mcpBaseUrl: "https://contacts-mcp.lexdsolutions.com"
+  allowedLabel: "Nav"
+  fastmcpHome: "/data/fastmcp"
+
+# Pre-created Kubernetes Secret containing:
+# GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ALLOWED_EMAIL, JWT_SIGNING_KEY
+existingSecret: contacts-mcp-secrets
+
+service:
+  port: 8000
+  targetPort: 8000
+
+# Gateway API parent Gateway reference (matches kgateway-proxy in kgateway-system)
+gateway:
+  parentRefsName: kgateway-proxy
+  parentRefsNamespace: kgateway-system
+
+httpRoute:
+  enabled: true
+  host: contacts-mcp.lexdsolutions.com
+  # Needed during initial MCP client (e.g. Grok) registration; can be set to false afterward
+  allowRegister: true
+
+persistence:
+  enabled: true
+  claimName: contacts-mcp-oauth-state
+  storageClassName: "nfs-client"
+  accessModes:
+    - ReadWriteOnce
+  size: 1Gi
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 128Mi

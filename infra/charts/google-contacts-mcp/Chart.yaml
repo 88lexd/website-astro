@@ -1,0 +1,9 @@
+apiVersion: v2
+name: google-contacts-mcp
+version: 0.1.0
+appVersion: "0.1.0"
+description: Google Contacts MCP server chart
+home: https://lexdsolutions.com
+maintainers:
+  - name: Alex Dinh
+    email: alex.dinh@lexdsolutions.com
